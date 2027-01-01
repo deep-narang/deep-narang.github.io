@@ -8,11 +8,18 @@ const scene = $('.scene'), canvas = $('canvas'), ctx = canvas.getContext('2d');
 const home = $('#home'), progress = $('#progress');
 let day = root.dataset.theme === 'day';
 let switching = false;
+const favicon = $('link[rel="icon"]');
+const nightIcon = favicon.href;
+function setSummitIcon(light){
+  const next = light ? favicon.dataset.dayHref : nightIcon;
+  favicon.setAttribute('href',next);
+}
 
 function applyTheme(){
   root.dataset.theme = day ? 'day' : 'night';
+  setSummitIcon(day);
   theme.setAttribute('aria-checked', String(day));
-  theme.title = day ? 'Switch to dark mode' : 'Switch to light mode';
+  theme.title = day ? 'Switch to Dark Mode' : 'Switch to Light Mode';
   $('meta[name="theme-color"]').content = day ? '#fbfaf6' : '#061123';
   try { localStorage.setItem('dn-theme', root.dataset.theme); } catch {}
   paint(performance.now());
@@ -37,6 +44,7 @@ function toggleMenu(open){
   menu.setAttribute('aria-expanded',String(open));
   header.classList.toggle('open',open);
 }
+matchMedia('(max-width:1100px)').addEventListener('change',()=>toggleMenu(false));
 menu.onclick = () => toggleMenu(!header.classList.contains('open'));
 document.addEventListener('click', e => {if(!header.contains(e.target)||e.target.closest('a'))toggleMenu(false)});
 document.addEventListener('keydown', e => {
@@ -285,7 +293,7 @@ function setupPortrait(button){
   button.addEventListener('click',()=>{
     if(!ready||(!reduce.matches&&burst>0&&performance.now()-burst<920))return;
     sketch=!sketch;burst=performance.now();hover=false;
-    label.textContent=sketch?'Show photo':'Show sketch';
+    label.textContent=sketch?'Show Photo':'Show Sketch';
     button.setAttribute('aria-label',sketch?'Show original photograph of Deepanshu Narang':'Show pencil sketch of Deepanshu Narang');
     draw(burst);wake();
   });
@@ -327,13 +335,26 @@ function measureScene(){
   const title=$(".hero h1");
   landscape={titleY:title.offsetTop+title.offsetHeight*.74,scale,x:(w-960*scale)*px,y:backdrop.offsetTop+(height-540*scale)*py,compact:height<h-5};
 }
+// Paint the figure on a fine-grained layer so its lighting follows the cabin.
+const actor=document.createElement('canvas');
+actor.width=256;actor.height=268;
+const brush=actor.getContext('2d');
+const fibers=Array.from({length:760},()=>[Math.random()*54-30,-Math.random()*54,Math.random()*1.5,Math.random()]);
 function porch(t){
-  const c=ctx, {x,y,scale}=landscape;
+  const c=brush, {x,y,scale}=landscape;
   c.save();
-  c.translate(x+scale*(day?738:745),y+scale*(day?383:375));
-  c.scale(scale,scale);
+  c.setTransform(4,0,0,4,136,244);
+  c.clearRect(-34,-61,64,67);
   c.lineJoin=c.lineCap='round';
-  const ink='#151a28', light=day?'#ffc575':'#ffb458', wood=day?'#8a4723':'#60321f',skin=day?'#d48554':'#ac5841';
+  const ink=day?'#3a2b24':'#131521', light=day?'#ffdb8b':'#e79a48', wood=day?'#8a4723':'#60321f',skin=day?'#c17b46':'#89452c';
+  function wash(x1,y1,x2,y2,...tones){
+    const g=c.createLinearGradient(x1,y1,x2,y2);
+    tones.forEach((tone,i)=>g.addColorStop(i/(tones.length-1),tone));
+    return g;
+  }
+  const cloth=day?wash(0,-33,14,-28,'#5f6155','#393c32','#6b5535','#c98b40'):wash(-1,-33,14,-28,'#344355','#181d29','#191722','#804324');
+  const denim=wash(-13,-21,2,-12,day?'#616363':'#384259','#25212a',ink);
+  const hair=wash(-5,-13,7,-7,day?'#6f4930':'#201c23','#20191a',day?'#402518':'#1c1416','#985828');
   function path(d,fill,stroke,width=1){
     const p=new Path2D(d);
     if(fill){c.fillStyle=fill;c.fill(p)}
@@ -343,26 +364,26 @@ function porch(t){
   function oval(x,y,a,b,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fill()}
   const phase=t%8, sip=reduce.matches?0:.5-.5*Math.cos(Math.PI*Math.min(clamp((phase-3.2)/1.1),clamp((6.4-phase)/1.1)));
   const typing=reduce.matches?0:Math.sin(23*t)*.55;
-  oval(-2,-1,27,2.2,'#1a112776');
+  oval(-3,-.7,29,2.05,'#2f190d66');oval(-7,-.5,20,1.15,'#100e18ad');
   // Slatted chair and two legs resting on the deck.
   line('M-6 -1L-2 -18L16 -18L20 -1M11 -17L20 -38',ink,3.6);
   line('M-6 -1L-2 -18H16L20 -1M11 -17L20 -38',wood,2.6);
   line('M11 -17L20 -38M-2 -18H15',light,.7);
   path('M6 -23L-16 -22Q-19 -21 -19 -17L-21 -5L-15 -4L-12 -15L6 -13Z','#101625');
   path('M-21 -6L-27 -3Q-29 -1 -26 -1H-15L-16 -6Z',ink);
-  path('M9 -24L-10 -23Q-14 -22 -14 -18L-12 -4L-6 -4L-7 -14Q17 -12 12 -22Z','#223248',ink,.9);
-  line('M-12 -7L-13 -19L-9 -21H3','#597792',1);
+  path('M9 -24L-10 -23Q-14 -22 -14 -18L-12 -4L-6 -4L-7 -14Q17 -12 12 -22Z',denim,ink,.55);
+  line('M-12 -7L-13 -19L-9 -21H3',day?'#aaa388':'#58637b',.52);
   path('M-12 -6L-18 -3Q-21 0 -17 0H-5L-6 -5Z',ink);
   line('M-18 -.6H-6','#cca788',1);
   line('M3 -34L-3 -25L-13 '+(-24+typing),ink,4);
   oval(-14,-24+typing,2.8,1.2,skin);
   // Hoodie with a warm rim from the cabin.
-  path('M-2 -21L-1 -32Q0 -41 6 -41Q16 -40 14 -29L12 -18Q6 -17 -2 -21Z',day?'#193c4b':'#172239',ink,.8);
-  path('M4 -39Q18 -45 15 -34L11 -32L5 -36Z','#283e50');
-  line('M9 -40Q18 -41 15 -34L13 -25',light,1);
+  path('M-2 -21L-1 -32Q0 -41 6 -41Q16 -40 14 -29L12 -18Q6 -17 -2 -21Z',cloth,ink,.45);
+  path('M4 -39Q18 -45 15 -34L11 -32L5 -36Z',cloth);
+  line('M9 -40Q18 -41 15 -34L13 -25',light,.57);
   c.save();c.translate(2,-38);c.rotate(.12-.25*sip);
   path('M-5 -10L3 -10L4 -1L2 2L-2 1L-2 -2L-5 -2L-6 -5L-7 -5Z',skin);
-  path('M-6 -9Q-10 -14 -4 -14Q6 -18 7 -10Q7 -6 4 -3L1 -6L0 -5L-2 -10Z','#191723');
+  path('M-6 -9Q-10 -14 -4 -14Q6 -18 7 -10Q7 -6 4 -3L1 -6L0 -5L-2 -10Z',hair);
   line('M-4 -14Q5 -17 7 -10L5 -5',light,.72);
   path('M-6 -4L-3 -4L0 -6L-2 -2L-5 -1Z','#31202a');
   line('M-6 -8L-1 -8','#1a1520',1.2);
@@ -370,16 +391,16 @@ function porch(t){
   c.restore();
   // Laptop with a lit display, keyboard and reflected light.
   const glow=c.createRadialGradient(-13,-33,0,-13,-33,18);
-  glow.addColorStop(0,day?'#ccffff44':'#83dcff92');glow.addColorStop(1,'#55aaff00');
+  glow.addColorStop(0,day?'#fff8d022':'#9cc7f656');glow.addColorStop(1,'#55aaff00');
   oval(-13,-33,18,18,glow);
-  path('M-28 -35L-17 -34L-13 -23L-24 -23Z','#263748',ink,1);
-  line('M-17 -34L-13 -23H-2','#b1f4ff',1.2);
+  path('M-28 -35L-17 -34L-13 -23L-24 -23Z',wash(-26,-34,-16,-22,'#87847a','#373945','#1c2029'),ink,.5);
+  line('M-17 -34L-13 -23H-2',day?'#e3e6d4':'#bddeee',.8);
   line('M-24 -22H-2','#101528',1.6);
   oval(-21,-29,1.1,1.25,'#fff6cd');
   // Wrist follows the cup on a smooth arc. The elbow bends toward the torso.
   const mx=-9+2*sip-4*Math.sin(sip*Math.PI),my=-27-14*sip+typing*(1-sip);
   const arm='M7 -34L'+(6-3*sip)+' '+(-24-6*sip)+'L'+(mx+3)+' '+(my+1);
-  line(arm,ink,6);line(arm,day?'#2a5260':'#23364d',4.6);
+  line(arm,ink,6);line(arm,cloth,4.9);
   line('M12 -17L16 -26H3',wood,2);line('M16 -27H3',light,.7);
   c.save();c.translate(mx,my);c.rotate(.52*sip);
   oval(3,0,2.2,2.2,skin);
@@ -392,7 +413,21 @@ function porch(t){
     c.globalAlpha=(1-u)*.8;
     line('M'+mx+' '+(my-3-u*6)+'q'+(2*Math.sin(t*4+j))+' -2 0 -4','#fff9e8',.8);
   }
+  c.globalAlpha=1;
+  c.globalCompositeOperation='source-atop';
+  for(const [u,v,length,tone] of fibers){
+    c.fillStyle=tone>.5?'#ffe4a01e':'#0b0b1d30';
+    c.fillRect(u,v,length,.36);
+  }
+  c.fillStyle=wash(-19,-42,14,-26,...(day?['#ffe69845','#efac5320','#90511305','#ffbc5040']:['#12224762','#0e1c342c','#170f1e26','#ff832933']));
+  c.fillRect(-32,-58,60,60);
   c.restore();
+  ctx.save();
+  ctx.translate(x+scale*(day?737:744),y+scale*(day?383:375));
+  ctx.scale(scale,scale);
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(actor,-34,-61,64,67);
+  ctx.restore();
 }
 function sky(t){
   const c=ctx,{compact,scale,x,y}=landscape;
@@ -470,5 +505,13 @@ function animate(ms){
   frame=requestAnimationFrame(animate);
 }
 addEventListener('resize',resize);
+if('ResizeObserver' in window){
+  const layoutObserver=new ResizeObserver(()=>{
+    if(scene.clientWidth!==w||scene.clientHeight!==h)resize();
+    else {measureScene();requestUpdate()}
+  });
+  layoutObserver.observe(scene);
+  layoutObserver.observe(backdrop);
+}
 document.fonts.ready.then(resize);
 resize();applyTheme();updateScroll();
